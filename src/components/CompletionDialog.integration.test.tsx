@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { AppProvider } from '../context/AppContext';
 import { dateKey } from '../utils/dates';
 import { ListView } from './ListView';
+import { readReviewEligibility } from '../utils/reviewEligibility';
 
 const { from } = vi.hoisted(() => ({ from: vi.fn() }));
 
@@ -12,7 +13,10 @@ vi.mock('../context/AuthContext', () => ({
 }));
 vi.mock('../utils/supabase', () => ({ supabase: { from } }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 async function openFirstMemberDialog(firstSaveOutcome: 'denied' | 'response-lost') {
   const today = dateKey();
@@ -89,6 +93,7 @@ it.each(['denied', 'response-lost'] as const)(
     await user.keyboard('{Escape}{Enter}');
     expect(insertMember).toHaveBeenCalledTimes(1);
     expect(insertCompletion).not.toHaveBeenCalled();
+    expect(readReviewEligibility().reviewPromptEligible).toBe(false);
     finishFirstSave();
 
     expect(await dialog.findByRole('alert')).toHaveTextContent('Please try again.');
@@ -121,6 +126,7 @@ it.each(['denied', 'response-lost'] as const)(
     expect(await screen.findByRole('button', { name: 'Undo completion: Wash dishes' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Complete chore' })).not.toBeInTheDocument();
     expect(insertCompletion.mock.calls).toEqual([[expect.objectContaining({ chore_id: 'dishes', completed_by: id })]]);
+    expect(readReviewEligibility()).toEqual({ version: 1, reviewPromptEligible: true });
   },
 );
 

@@ -32,6 +32,7 @@ import {
 } from '../utils/supabaseStorage';
 import { getNextColor } from '../utils/colors';
 import { PRIORITY_POINTS, BONUS_POINTS, checkEarnedBadges } from '../data/badges';
+import { markReviewPromptEligible } from '../utils/reviewEligibility';
 
 interface AppState {
   chores: Chore[];
@@ -350,6 +351,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         notes,
       });
       dispatch({ type: 'ADD_COMPLETION', payload: completion });
+      markReviewPromptEligible();
       if (!created) return;
 
       // Award points and check badges
