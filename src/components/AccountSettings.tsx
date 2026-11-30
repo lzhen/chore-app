@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { recordSupportIntent } from '../utils/supportEvidence';
 import { AccountTools } from './AccountTools';
 
 interface AccountSettingsProps {
@@ -64,6 +65,18 @@ export function AccountSettings({ isOpen, onClose, embedded=false }: AccountSett
           <h3 className="font-medium text-content-primary">Privacy</h3>
           <p className="mt-1 text-sm text-content-secondary">Learn what information Nesmi stores and how it is used.</p>
           <a className="mt-2 inline-block text-sm text-brand hover:underline" href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noreferrer">View Privacy Policy</a>
+        </div>
+
+        <div className="mt-6 border-t border-border pt-5">
+          <h3 className="font-medium text-content-primary">Support</h3>
+          <p className="mt-1 text-sm text-content-secondary">Get help with Nesmi by contacting the Empathie team.</p>
+          <a
+            className="mt-2 inline-block text-sm text-brand hover:underline"
+            href="mailto:care@empathie.ai"
+            onClick={() => recordSupportIntent()}
+          >
+            Contact support
+          </a>
         </div>
 
         <button

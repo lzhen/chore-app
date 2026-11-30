@@ -310,6 +310,25 @@ describe('shared product surfaces',()=>{
   expect(auth.signOut).not.toHaveBeenCalled();expect(auth.deleteAccount).not.toHaveBeenCalled();
  });
 
+ it('offers a bare support email link and records intent only after activation',async()=>{
+  localStorage.clear();
+  render(<AccountSettings embedded isOpen onClose={vi.fn()}/>);
+  const support=screen.getByRole('link',{name:'Contact support'});
+  expect(support).toHaveAttribute('href','mailto:care@empathie.ai');
+  expect(localStorage.getItem('nesmi_support_evidence_v1')).toBeNull();
+
+  const preventNavigation=(event:Event)=>event.preventDefault();
+  document.addEventListener('click',preventNavigation,true);
+  try {
+   await userEvent.setup().click(support);
+  } finally {
+   document.removeEventListener('click',preventNavigation,true);
+  }
+  expect(JSON.parse(localStorage.getItem('nesmi_support_evidence_v1')||'{}')).toEqual({
+   version:1,supportIntentCount:1,
+  });
+ });
+
  it.each(['returned', 'rejected'])('keeps Account signed in and permits retry after a %s sign-out error', async failure => {
   let fail!: () => void;
   auth.signOut.mockReset().mockImplementationOnce(() => new Promise((resolve, reject) => {
