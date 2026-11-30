@@ -33,6 +33,7 @@ import {
 import { getNextColor } from '../utils/colors';
 import { PRIORITY_POINTS, BONUS_POINTS, checkEarnedBadges } from '../data/badges';
 import { markReviewPromptEligible } from '../utils/reviewEligibility';
+import { markFirstChoreCreated } from '../utils/firstChoreEvidence';
 
 interface AppState {
   chores: Chore[];
@@ -240,6 +241,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!matchesDraft) {
       throw new Error('An earlier save already added this chore with different details. Check your chore list or restore the earlier entries and try again.');
     }
+    markFirstChoreCreated();
   };
 
   const updateChore = async (chore: Chore) => {
