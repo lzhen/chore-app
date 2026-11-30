@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { recordSupportIntent } from '../utils/supportEvidence';
 import { AccountTools } from './AccountTools';
 
 interface AccountSettingsProps {
@@ -10,11 +11,27 @@ interface AccountSettingsProps {
 
 export function AccountSettings({ isOpen, onClose, embedded=false }: AccountSettingsProps) {
   const { user, signOut, deleteAccount } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutFailed, setSignOutFailed] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    setSignOutFailed(false);
+    try {
+      const { error } = await signOut();
+      setSignOutFailed(Boolean(error));
+    } catch {
+      setSignOutFailed(true);
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -50,12 +67,27 @@ export function AccountSettings({ isOpen, onClose, embedded=false }: AccountSett
           <a className="mt-2 inline-block text-sm text-brand hover:underline" href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noreferrer">View Privacy Policy</a>
         </div>
 
+        <div className="mt-6 border-t border-border pt-5">
+          <h3 className="font-medium text-content-primary">Support</h3>
+          <p className="mt-1 text-sm text-content-secondary">Get help with Nesmi by contacting the Empathie team.</p>
+          <a
+            className="mt-2 inline-block text-sm text-brand hover:underline"
+            href="mailto:care@empathie.ai"
+            onClick={() => recordSupportIntent()}
+          >
+            Contact support
+          </a>
+        </div>
+
         <button
-          onClick={signOut}
+          type="button"
+          onClick={handleSignOut}
+          disabled={signingOut}
           className="chore-button secondary mt-6"
         >
-          Sign Out
+          {signingOut ? 'Signing out…' : 'Sign Out'}
         </button>
+        {signOutFailed && <p className="mt-3 text-sm text-red-500" role="alert">We could not sign you out. Please try again.</p>}
 
         <div className="mt-6 border-t border-border pt-5">
           <h3 className="font-medium text-red-500">Delete account</h3>
