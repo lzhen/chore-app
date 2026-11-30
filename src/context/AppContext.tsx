@@ -34,6 +34,7 @@ import { getNextColor } from '../utils/colors';
 import { PRIORITY_POINTS, BONUS_POINTS, checkEarnedBadges } from '../data/badges';
 import { markReviewPromptEligible } from '../utils/reviewEligibility';
 import { markFirstChoreCreated } from '../utils/firstChoreEvidence';
+import { markSecondMemberAdded } from '../utils/secondMemberEvidence';
 
 interface AppState {
   chores: Chore[];
@@ -271,9 +272,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const addMember = async (name: string) => {
+    const existingMemberIds = new Set(state.teamMembers.map(member => member.id));
+    const hadExistingMember = existingMemberIds.size > 0;
     const newMember = await createMember(name);
-    if (newMember) {
+    if (newMember && !existingMemberIds.has(newMember.id)) {
       dispatch({ type: 'ADD_MEMBER', payload: newMember });
+      if (hadExistingMember) markSecondMemberAdded();
     }
   };
 
