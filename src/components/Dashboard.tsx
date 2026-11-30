@@ -44,6 +44,45 @@ export function Dashboard({ onClose, embedded=false }: DashboardProps) {
     );
   }, [state.completions]);
 
+  const sharedOwnership = useMemo(() => {
+    const currentMemberIds = new Set(state.teamMembers.map(member => member.id));
+    const assignedMemberIds = new Set(
+      state.chores
+        .map(chore => chore.assigneeId)
+        .filter((memberId): memberId is string =>
+          typeof memberId === 'string' && currentMemberIds.has(memberId)
+        ),
+    );
+    const items = [
+      {
+        label: '2 or more household members',
+        complete: state.teamMembers.length >= 2,
+        nextStep: 'Add another household member.',
+      },
+      {
+        label: '3 or more chores',
+        complete: state.chores.length >= 3,
+        nextStep: 'Create enough chores for your household.',
+      },
+      {
+        label: 'Chores assigned to 2 or more members',
+        complete: assignedMemberIds.size >= 2,
+        nextStep: 'Assign chores across at least two current members.',
+      },
+      {
+        label: 'At least 1 chore completed by a household member',
+        complete: state.completions.some(completion => currentMemberIds.has(completion.completedBy)),
+        nextStep: 'Complete a chore together.',
+      },
+    ];
+
+    return {
+      items,
+      completedCount: items.filter(item => item.complete).length,
+      nextStep: items.find(item => !item.complete)?.nextStep,
+    };
+  }, [state.teamMembers, state.chores, state.completions]);
+
   // Calculate stats
   const stats = useMemo(() => {
     const todayDate = parseDate(today);
@@ -170,6 +209,45 @@ export function Dashboard({ onClose, embedded=false }: DashboardProps) {
                   <div className="text-sm text-content-secondary">This Week</div>
                 </div>
               </div>
+
+              <section
+                className="fluent-surface p-4 rounded-fluent-md border border-border mb-6"
+                aria-labelledby="shared-ownership-heading"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 id="shared-ownership-heading" className="fluent-title text-lg font-semibold text-content-primary">
+                    Shared ownership
+                  </h3>
+                  <span className="text-sm font-medium text-content-secondary">
+                    {sharedOwnership.completedCount} of 4 complete
+                  </span>
+                </div>
+                <progress
+                  className="mt-3 w-full accent-brand-primary"
+                  aria-label="Shared ownership progress"
+                  value={sharedOwnership.completedCount}
+                  max={4}
+                />
+                <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {sharedOwnership.items.map(item => (
+                    <li
+                      key={item.label}
+                      className="flex items-start gap-2 text-sm text-content-primary"
+                      aria-label={`${item.label}: ${item.complete ? 'complete' : 'not complete'}`}
+                    >
+                      <span aria-hidden="true" className={item.complete ? 'text-green-500' : 'text-content-secondary'}>
+                        {item.complete ? '✓' : '○'}
+                      </span>
+                      <span>{item.label}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-sm text-content-secondary">
+                  {sharedOwnership.completedCount === 4
+                    ? 'Your household is sharing setup and follow-through.'
+                    : `Next step: ${sharedOwnership.nextStep}`}
+                </p>
+              </section>
 
               {/* Recent Activity */}
               <div>

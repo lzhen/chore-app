@@ -63,6 +63,52 @@ describe('shared product surfaces',()=>{
   expect(recent.getByText('Wash dishes')).toBeInTheDocument();
   expect(recent.getByText('by Robin')).toBeInTheDocument();
  });
+ it('derives shared ownership progress only from current members, chores, and completions',()=>{
+  const view=render(<Dashboard embedded onClose={vi.fn()}/>);
+  const progress=()=>within(screen.getByRole('heading',{name:'Shared ownership'}).parentElement!.parentElement!);
+
+  expect(progress().getByText('0 of 4 complete')).toBeInTheDocument();
+  expect(progress().getByRole('progressbar',{name:'Shared ownership progress'})).toHaveValue(0);
+  expect(progress().getByText('Next step: Add another household member.')).toBeInTheDocument();
+
+  appState.teamMembers=[
+   {id:'alex',name:'Alex',color:'#448844',points:0,badges:[]},
+   {id:'robin',name:'Robin',color:'#444488',points:0,badges:[]},
+  ];
+  appState.chores=[
+   {id:'one',title:'One',date:'2026-11-30',recurrence:'none',priority:'medium',assigneeId:'alex'},
+   {id:'two',title:'Two',date:'2026-11-30',recurrence:'none',priority:'medium',assigneeId:'removed-member'},
+   {id:'three',title:'Three',date:'2026-11-30',recurrence:'none',priority:'medium',assigneeId:null},
+  ];
+  appState.completions=[{
+   id:'stale-completion',choreId:'two',instanceDate:'2026-11-30',
+   completedBy:'removed-member',completedAt:'2026-11-30T12:00:00Z',
+  }];
+  view.rerender(<Dashboard embedded onClose={vi.fn()}/>);
+
+  expect(progress().getByText('2 of 4 complete')).toBeInTheDocument();
+  expect(progress().getByLabelText('Chores assigned to 2 or more members: not complete')).toBeInTheDocument();
+  expect(progress().getByLabelText('At least 1 chore completed by a household member: not complete')).toBeInTheDocument();
+  expect(progress().getByText('Next step: Assign chores across at least two current members.')).toBeInTheDocument();
+
+  appState.chores=[
+   appState.chores[0],
+   {...appState.chores[1],assigneeId:'robin'},
+   appState.chores[2],
+  ];
+  appState.completions=[{
+   id:'valid-completion',choreId:'one',instanceDate:'2026-11-30',
+   completedBy:'alex',completedAt:'2026-11-30T12:00:00Z',
+  }];
+  view.rerender(<Dashboard embedded onClose={vi.fn()}/>);
+
+  expect(progress().getByText('4 of 4 complete')).toBeInTheDocument();
+  expect(progress().getByRole('progressbar',{name:'Shared ownership progress'})).toHaveValue(4);
+  expect(progress().getByLabelText('Chores assigned to 2 or more members: complete')).toBeInTheDocument();
+  expect(progress().getByLabelText('At least 1 chore completed by a household member: complete')).toBeInTheDocument();
+  expect(progress().getByText('Your household is sharing setup and follow-through.')).toBeInTheDocument();
+  expect(progress().queryByText(/activat|24 hours?/i)).not.toBeInTheDocument();
+ });
  it('shows the five newest completions in Overview and links to the full Activity feed',async()=>{
   vi.useFakeTimers({toFake:['Date']});
   vi.setSystemTime(new Date(2026,10,19,12));
